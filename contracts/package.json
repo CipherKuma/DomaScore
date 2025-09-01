@@ -1,0 +1,118 @@
+{
+  "name": "contracts",
+  "version": "1.0.0",
+  "description": "A comprehensive Foundry-based smart contract development starter kit",
+  "keywords": [
+    "ethereum",
+    "solidity",
+    "foundry",
+    "smart-contracts",
+    "blockchain",
+    "web3"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-org/foundry-starter-kit"
+  },
+  "author": "Your Name <your.email@example.com>",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "build": "forge build",
+    "build:ci": "FOUNDRY_PROFILE=ci forge build",
+    "build:prod": "FOUNDRY_PROFILE=production forge build",
+    "test": "forge test -vv",
+    "test:gas": "forge test --gas-report",
+    "test:coverage": "forge coverage",
+    "test:unit": "forge test --match-path 'test/unit/*' -vv",
+    "test:integration": "forge test --match-path 'test/integration/*' -vv",
+    "test:fuzz": "FOUNDRY_PROFILE=deep forge test --match-path 'test/fuzz/*' -vv",
+    "test:invariant": "forge test --match-path 'test/invariant/*' -vv",
+    "test:watch": "forge test --watch",
+    "snapshot": "forge snapshot",
+    "snapshot:check": "forge snapshot --check",
+    "format": "forge fmt && prettier --write \"**/*.{json,md,yml}\"",
+    "format:check": "forge fmt --check && prettier --check \"**/*.{json,md,yml}\"",
+    "lint": "solhint 'src/**/*.sol' 'test/**/*.sol' 'script/**/*.sol'",
+    "lint:fix": "solhint 'src/**/*.sol' 'test/**/*.sol' 'script/**/*.sol' --fix",
+    "docs": "forge doc",
+    "docs:serve": "forge doc --serve --port 4000",
+    "clean": "forge clean && rm -rf cache out coverage",
+    "deploy:local": "forge script script/Deploy.s.sol:DeployScript --rpc-url localhost --broadcast",
+    "deploy:sepolia": "forge script script/Deploy.s.sol:DeployScript --rpc-url sepolia --broadcast --verify",
+    "verify": "forge verify-contract",
+    "anvil": "anvil",
+    "anvil:fork": "anvil --fork-url $MAINNET_RPC_URL",
+    "size": "forge build --sizes",
+    "storage": "forge inspect",
+    "slither": "slither . --config-file slither.config.json",
+    "mythril": "myth analyze src/**/*.sol",
+    "prettier": "prettier --write \"**/*.{json,md,yml}\"",
+    "prettier:check": "prettier --check \"**/*.{json,md,yml}\"",
+    "prepare": "husky install",
+    "pre-commit": "lint-staged",
+    "commit": "cz"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^18.0.0",
+    "@commitlint/config-conventional": "^18.0.0",
+    "@types/node": "^20.10.0",
+    "commitizen": "^4.3.0",
+    "cz-conventional-changelog": "^3.3.0",
+    "husky": "^8.0.3",
+    "lint-staged": "^15.0.0",
+    "prettier": "^3.1.0",
+    "prettier-plugin-solidity": "^1.2.0",
+    "solhint": "^4.0.0",
+    "solhint-plugin-prettier": "^0.1.0"
+  },
+  "lint-staged": {
+    "*.sol": [
+      "forge fmt",
+      "solhint --fix",
+      "git add"
+    ],
+    "*.{json,md,yml}": [
+      "prettier --write",
+      "git add"
+    ]
+  },
+  "commitlint": {
+    "extends": [
+      "@commitlint/config-conventional"
+    ]
+  },
+  "config": {
+    "commitizen": {
+      "path": "./node_modules/cz-conventional-changelog"
+    }
+  },
+  "prettier": {
+    "printWidth": 120,
+    "tabWidth": 2,
+    "useTabs": false,
+    "semi": true,
+    "singleQuote": false,
+    "trailingComma": "es5",
+    "bracketSpacing": true,
+    "plugins": [
+      "prettier-plugin-solidity"
+    ],
+    "overrides": [
+      {
+        "files": "*.sol",
+        "options": {
+          "printWidth": 120,
+          "tabWidth": 4,
+          "useTabs": false,
+          "singleQuote": false,
+          "bracketSpacing": false
+        }
+      }
+    ]
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  }
+}

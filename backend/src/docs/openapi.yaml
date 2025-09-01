@@ -1,0 +1,813 @@
+openapi: 3.0.0
+info:
+  title: DomaScore API
+  version: 1.0.0
+  description: |
+    AI-powered domain valuation and analytics API for the Doma Protocol ecosystem.
+
+    ## Authentication
+    All API requests require an API key to be included in the `Api-Key` header.
+
+    ## Rate Limiting
+    - General endpoints: 100 requests per minute
+    - Valuation endpoints: 50 requests per minute
+    - Batch endpoints: 10 requests per minute
+
+    ## Caching
+    Responses are cached for optimal performance:
+    - Valuations: 5 minutes
+    - Scores: 10 minutes
+    - Trends: 30 minutes
+    - Market data: 15 minutes
+
+  contact:
+    name: DomaScore API Support
+    email: api@domascope.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://localhost:3001
+    description: Development server
+  - url: https://api.domascope.com
+    description: Production server
+
+security:
+  - ApiKeyAuth: []
+
+paths:
+  /health:
+    get:
+      summary: Health check
+      description: Returns the health status of the API server
+      tags:
+        - System
+      security: []
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: healthy
+                  timestamp:
+                    type: string
+                    format: date-time
+                  version:
+                    type: string
+                    example: 2.0.0
+                  services:
+                    type: object
+                    properties:
+                      database:
+                        type: string
+                        example: connected
+                      cache:
+                        type: string
+                        example: connected
+                      mlModels:
+                        type: string
+                        example: ready
+
+  /api/v1/status:
+    get:
+      summary: API status
+      description: Get comprehensive status of all services and connections
+      tags:
+        - System
+      responses:
+        '200':
+          description: Service status information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiStatus'
+
+  /api/v1/valuations:
+    post:
+      summary: Domain valuation
+      description: Get AI-powered valuation for a single domain
+      tags:
+        - Valuations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ValuationRequest'
+      responses:
+        '200':
+          description: Domain valuation result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValuationResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /api/v1/valuations/batch:
+    post:
+      summary: Batch domain valuations
+      description: Get valuations for up to 100 domains in a single request
+      tags:
+        - Valuations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchValuationRequest'
+      responses:
+        '200':
+          description: Batch valuation results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchValuationResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /api/v1/scores/{domain}:
+    get:
+      summary: Domain rarity scores
+      description: Get detailed rarity and feature scores for a domain
+      tags:
+        - Scores
+      parameters:
+        - name: domain
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$'
+          example: example.eth
+        - name: includeBreakdown
+          in: query
+          schema:
+            type: boolean
+            default: true
+        - name: includeHistory
+          in: query
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: Domain scores and rarity information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DomainScoresResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/trends:
+    get:
+      summary: Market trends
+      description: Get current market trends and predictions
+      tags:
+        - Analytics
+      parameters:
+        - name: timeframe
+          in: query
+          schema:
+            type: string
+            enum: [1h, 24h, 7d, 30d, 90d]
+            default: 24h
+        - name: category
+          in: query
+          schema:
+            type: string
+            enum: [all, premium, common, short, long]
+            default: all
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+      responses:
+        '200':
+          description: Market trends data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrendsResponse'
+
+  /api/v1/analytics/market:
+    get:
+      summary: Market analytics
+      description: Get comprehensive market statistics and analytics
+      tags:
+        - Analytics
+      parameters:
+        - name: timeframe
+          in: query
+          schema:
+            type: string
+            enum: [1h, 24h, 7d, 30d, 90d]
+            default: 24h
+        - name: metrics
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
+              enum: [volume, averagePrice, medianPrice, totalSales, uniqueBuyers]
+            default: [volume, averagePrice]
+        - name: groupBy
+          in: query
+          schema:
+            type: string
+            enum: [hour, day, week]
+            default: day
+      responses:
+        '200':
+          description: Market analytics data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketAnalyticsResponse'
+
+  /api/v1/alerts:
+    post:
+      summary: Create price alert
+      description: Create a price alert for domain valuation changes
+      tags:
+        - Alerts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlertRequest'
+      responses:
+        '201':
+          description: Alert created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/top-domains:
+    get:
+      summary: Top domains by rarity
+      description: Get the highest scoring domains by rarity
+      tags:
+        - Domains
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: sortBy
+          in: query
+          schema:
+            type: string
+            enum: [rarity, premium, length, created]
+            default: rarity
+        - name: order
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: desc
+      responses:
+        '200':
+          description: List of top domains
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TopDomainsResponse'
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: Api-Key
+      description: API key for authentication
+
+  schemas:
+    ValuationRequest:
+      type: object
+      required:
+        - domain
+      properties:
+        domain:
+          type: string
+          pattern: '^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$'
+          example: example.eth
+        options:
+          type: object
+          properties:
+            includeFeatures:
+              type: boolean
+              default: true
+            includeComparables:
+              type: boolean
+              default: false
+            confidenceLevel:
+              type: number
+              minimum: 0.1
+              maximum: 0.99
+              default: 0.95
+
+    ValuationResponse:
+      type: object
+      properties:
+        domain:
+          type: string
+        features:
+          $ref: '#/components/schemas/DomainFeatures'
+        valuation:
+          $ref: '#/components/schemas/ValuationPrediction'
+        timestamp:
+          type: string
+          format: date-time
+
+    BatchValuationRequest:
+      type: object
+      required:
+        - domains
+      properties:
+        domains:
+          type: array
+          items:
+            type: string
+          minItems: 1
+          maxItems: 100
+          uniqueItems: true
+        options:
+          type: object
+          properties:
+            includeFeatures:
+              type: boolean
+              default: true
+            includeComparables:
+              type: boolean
+              default: false
+            confidenceLevel:
+              type: number
+              minimum: 0.1
+              maximum: 0.99
+              default: 0.95
+            failFast:
+              type: boolean
+              default: false
+
+    BatchValuationResponse:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            type: object
+            properties:
+              domain:
+                type: string
+              valuation:
+                $ref: '#/components/schemas/ValuationPrediction'
+              error:
+                type: string
+        summary:
+          type: object
+          properties:
+            total:
+              type: integer
+            successful:
+              type: integer
+            failed:
+              type: integer
+            processingTime:
+              type: number
+            timestamp:
+              type: string
+              format: date-time
+
+    DomainFeatures:
+      type: object
+      properties:
+        domain:
+          type: string
+        length:
+          type: integer
+        overall_rarity_score:
+          type: number
+          minimum: 0
+          maximum: 100
+        length_score:
+          type: number
+        pattern_score:
+          type: number
+        keyword_score:
+          type: number
+        tld_score:
+          type: number
+        phonetic_score:
+          type: number
+        premium_score:
+          type: number
+
+    ValuationPrediction:
+      type: object
+      properties:
+        value:
+          type: number
+        confidence:
+          type: string
+          enum: [low, medium, high, very_high]
+        confidenceScore:
+          type: number
+          minimum: 0
+          maximum: 1
+        estimatedValue:
+          type: object
+          properties:
+            min:
+              type: number
+            max:
+              type: number
+            predicted:
+              type: number
+            currency:
+              type: string
+              enum: [ETH, USD]
+        factors:
+          type: object
+          properties:
+            rarity:
+              type: number
+            length:
+              type: number
+            tld:
+              type: number
+            keywords:
+              type: number
+            market:
+              type: number
+        metadata:
+          type: object
+          properties:
+            modelVersion:
+              type: string
+            timestamp:
+              type: string
+              format: date-time
+            processingTime:
+              type: number
+            featuresUsed:
+              type: array
+              items:
+                type: string
+
+    DomainScoresResponse:
+      type: object
+      properties:
+        domain:
+          type: string
+        scores:
+          $ref: '#/components/schemas/RarityPrediction'
+        features:
+          $ref: '#/components/schemas/DomainFeatures'
+        timestamp:
+          type: string
+          format: date-time
+
+    RarityPrediction:
+      type: object
+      properties:
+        value:
+          type: number
+        confidence:
+          type: string
+          enum: [low, medium, high, very_high]
+        rarityScore:
+          type: number
+          minimum: 0
+          maximum: 100
+        category:
+          type: string
+          enum: [common, uncommon, rare, very_rare, legendary]
+        breakdown:
+          type: object
+          properties:
+            length:
+              type: number
+            pattern:
+              type: number
+            keywords:
+              type: number
+            tld:
+              type: number
+            phonetic:
+              type: number
+
+    TrendsResponse:
+      type: object
+      properties:
+        timeframe:
+          type: string
+        category:
+          type: string
+        trends:
+          type: array
+          items:
+            type: object
+            properties:
+              domain:
+                type: string
+              trend:
+                $ref: '#/components/schemas/TrendPrediction'
+              currentScore:
+                type: number
+        summary:
+          type: object
+          properties:
+            bullish:
+              type: integer
+            bearish:
+              type: integer
+            neutral:
+              type: integer
+        timestamp:
+          type: string
+          format: date-time
+
+    TrendPrediction:
+      type: object
+      properties:
+        trend:
+          type: string
+          enum: [bullish, bearish, neutral]
+        priceDirection:
+          type: string
+          enum: [up, down, stable]
+        marketSentiment:
+          type: number
+          minimum: -1
+          maximum: 1
+        volatility:
+          type: number
+          minimum: 0
+          maximum: 1
+
+    MarketAnalyticsResponse:
+      type: object
+      properties:
+        timeframe:
+          type: string
+        metrics:
+          type: object
+          properties:
+            totalDomains:
+              type: integer
+            averageRarityScore:
+              type: number
+            topTLD:
+              type: string
+            averageLength:
+              type: number
+            volumeIndicators:
+              type: object
+              properties:
+                newDomains:
+                  type: integer
+                processedToday:
+                  type: integer
+        breakdown:
+          type: object
+          properties:
+            byTLD:
+              type: object
+            byLength:
+              type: object
+            byRarity:
+              type: object
+        timestamp:
+          type: string
+          format: date-time
+
+    AlertRequest:
+      type: object
+      required:
+        - domain
+        - alertType
+        - threshold
+        - notification
+      properties:
+        domain:
+          type: string
+        alertType:
+          type: string
+          enum: [price_increase, price_decrease, availability]
+        threshold:
+          type: object
+          required:
+            - value
+          properties:
+            value:
+              type: number
+              minimum: 0
+            currency:
+              type: string
+              enum: [ETH, USD]
+              default: ETH
+            percentage:
+              type: number
+              minimum: 1
+              maximum: 100
+        notification:
+          type: object
+          properties:
+            email:
+              type: string
+              format: email
+            webhook:
+              type: string
+              format: uri
+        expiresAt:
+          type: string
+          format: date-time
+
+    AlertResponse:
+      type: object
+      properties:
+        alert:
+          type: object
+          properties:
+            id:
+              type: string
+            clientId:
+              type: string
+            domain:
+              type: string
+            alertType:
+              type: string
+            threshold:
+              type: object
+            notification:
+              type: object
+            status:
+              type: string
+            createdAt:
+              type: string
+              format: date-time
+            expiresAt:
+              type: string
+              format: date-time
+        message:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+
+    TopDomainsResponse:
+      type: object
+      properties:
+        domains:
+          type: array
+          items:
+            $ref: '#/components/schemas/DomainFeatures'
+        pagination:
+          type: object
+          properties:
+            limit:
+              type: integer
+            offset:
+              type: integer
+            total:
+              type: integer
+        timestamp:
+          type: string
+          format: date-time
+
+    ApiStatus:
+      type: object
+      properties:
+        connections:
+          type: object
+        stats:
+          type: object
+        cache:
+          type: object
+        mlModels:
+          type: object
+        apiKeys:
+          type: object
+        timestamp:
+          type: string
+          format: date-time
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        code:
+          type: string
+        statusCode:
+          type: integer
+        timestamp:
+          type: string
+          format: date-time
+        requestId:
+          type: string
+        details:
+          type: object
+
+  responses:
+    ValidationError:
+      description: Validation error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    Unauthorized:
+      description: Authentication required
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    Forbidden:
+      description: Insufficient permissions
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    RateLimited:
+      description: Rate limit exceeded
+      headers:
+        X-RateLimit-Limit:
+          schema:
+            type: integer
+          description: The number of allowed requests in the current period
+        X-RateLimit-Remaining:
+          schema:
+            type: integer
+          description: The number of remaining requests in the current period
+        X-RateLimit-Reset:
+          schema:
+            type: integer
+          description: The time at which the current rate limit window resets in UTC epoch seconds
+        Retry-After:
+          schema:
+            type: integer
+          description: The number of seconds to wait before making another request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+tags:
+  - name: System
+    description: System health and status endpoints
+  - name: Valuations
+    description: Domain valuation endpoints
+  - name: Scores
+    description: Domain scoring and rarity endpoints
+  - name: Analytics
+    description: Market analytics and trends
+  - name: Alerts
+    description: Price alerts and notifications
+  - name: Domains
+    description: Domain information and listings

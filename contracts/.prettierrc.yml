@@ -1,0 +1,34 @@
+# Prettier configuration for Foundry project
+printWidth: 120
+tabWidth: 2
+useTabs: false
+semi: true
+singleQuote: false
+quoteProps: "as-needed"
+trailingComma: "es5"
+bracketSpacing: true
+arrowParens: "always"
+endOfLine: "lf"
+
+# Solidity specific settings
+overrides:
+  - files: "*.sol"
+    options:
+      printWidth: 120
+      tabWidth: 4
+      useTabs: false
+      singleQuote: false
+      bracketSpacing: false
+      explicitTypes: "always"
+
+  - files: "*.md"
+    options:
+      proseWrap: "preserve"
+
+  - files: "*.yml"
+    options:
+      tabWidth: 2
+
+# Plugins
+plugins:
+  - "prettier-plugin-solidity"
